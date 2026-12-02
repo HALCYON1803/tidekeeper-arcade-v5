@@ -303,6 +303,21 @@ export function stageScene(name, sim) {
           sim.state.turrets[0].x = TURRET_SHOWCASE.x;
           sim.state.turrets[0].y = TURRET_SHOWCASE.y;
         }
+        // TRAP SHOWCASE (trap/turret redraw round): the autopilot lays a
+        // trap where Mara stands, so one trap can end up UNDER her feet in
+        // the frozen frame and read half-hidden. Nudge any trap that
+        // overlaps her onto open sand beside her — the run is already
+        // frozen, so this moves only the rendered frame: the trap count,
+        // the kills and the ledger are untouched.
+        for (const t of sim.state.traps) {
+          const dx0 = t.x - sim.state.player.x;
+          const dy0 = t.y - sim.state.player.y;
+          const d = Math.hypot(dx0, dy0) || 1;
+          if (d < 55) {
+            t.x = sim.state.player.x + (dx0 / d) * 72;
+            t.y = sim.state.player.y + (dy0 / d) * 72;
+          }
+        }
         break;
       }
     }

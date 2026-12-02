@@ -458,104 +458,187 @@ function paintMara(ctx, p, aimX, aimY, time) {
   ctx.restore();
 }
 
-/** V6 — a spike trap: three steel spikes on a dark base, ringed faintly
- * while armed; a spent trap stands dark, its spikes folded flat. */
+/** TRAP REDRAW (user's reference photo, 19:56 02/12) — the old trap read as
+ * a pebble: a small grey ellipse with grey spikes and a faint gold ring,
+ * invisible next to the gold X-box crates. The user's photo shows the look
+ * a trap needs: a DARK OVAL PIT sunk into the ground with a GLOWING RED
+ * core inside it, so anyone glancing at the frame knows it is dangerous.
+ * This is that, on the island sand: a wide near-black pit with a dark rim,
+ * three blood-red spikes rising out of it with hot glowing tips, a pulsing
+ * red core where they meet, and a red glow ring around the pit so it reads
+ * at shot scale and survives JPEG. Nothing gold — gold is the crates' colour
+ * (x3 pickups stay gold X-boxes, untouched). A spent trap keeps the dark
+ * pit but its spikes lie flat and grey and the red is gone, so spent reads
+ * as spent. Same anchor (t.x, t.y is the pit centre), same radius, same
+ * rules — only the drawing changed. */
 function paintTrap(ctx, t, time) {
   ctx.save();
   ctx.translate(t.x, t.y);
   if (t.armed) {
-    ctx.strokeStyle = `rgba(255, 209, 102, ${0.35 + 0.25 * Math.sin(time * 5)})`;
-    ctx.lineWidth = 2;
+    // Red glow halo + pulsing danger ring around the pit.
+    const pulse = 0.5 + 0.5 * Math.sin(time * 5);
+    ctx.fillStyle = `rgba(255, 46, 31, ${0.10 + 0.08 * pulse})`;
     ctx.beginPath();
-    ctx.arc(0, 0, 24, 0, Math.PI * 2);
+    ctx.ellipse(0, 2, 40, 17, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = `rgba(255, 70, 45, ${0.45 + 0.35 * pulse})`;
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.ellipse(0, 2, 40, 17, 0, 0, Math.PI * 2);
     ctx.stroke();
   }
-  ctx.fillStyle = t.armed ? '#3a3f4a' : '#23262e';
+  // The pit itself: a wide near-black oval sunk into the sand, with a dark
+  // rim so it reads as a hole, not a shadow.
+  ctx.fillStyle = '#0b0d12';
   ctx.beginPath();
-  ctx.ellipse(0, 0, 16, 7, 0, 0, Math.PI * 2);
+  ctx.ellipse(0, 2, 30, 13, 0, 0, Math.PI * 2);
   ctx.fill();
-  ctx.fillStyle = t.armed ? '#c8ccd4' : '#55595f';
-  for (const [sx, sy] of [[-9, 2], [0, -4], [9, 2]]) {
+  ctx.strokeStyle = 'rgba(0, 0, 0, 0.85)';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.ellipse(0, 2, 30, 13, 0, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.strokeStyle = 'rgba(120, 130, 145, 0.35)';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.ellipse(0, 1, 26, 10, 0, 0, Math.PI * 2);
+  ctx.stroke();
+  if (t.armed) {
+    // Three blood-red spikes rising out of the pit, hot glowing tips.
+    ctx.shadowColor = '#ff2e1f';
+    ctx.shadowBlur = 12;
+    ctx.fillStyle = '#e0261a';
+    for (const [sx, sy] of [[-13, 4], [0, -2], [13, 4]]) {
+      ctx.beginPath();
+      ctx.moveTo(sx - 5, sy + 6);
+      ctx.lineTo(sx, sy - 14);
+      ctx.lineTo(sx + 5, sy + 6);
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.shadowBlur = 0;
+    // The glowing red core where the spikes meet — the photo's red dot.
+    ctx.fillStyle = '#ff5a2a';
+    ctx.shadowColor = '#ff2e1f';
+    ctx.shadowBlur = 14;
     ctx.beginPath();
-    ctx.moveTo(sx - 4, sy + 4);
-    ctx.lineTo(sx, sy - 9);
-    ctx.lineTo(sx + 4, sy + 4);
-    ctx.closePath();
+    ctx.arc(0, 2, 5, 0, Math.PI * 2);
     ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = '#ffd23d';
+    ctx.beginPath();
+    ctx.arc(0, 2, 2, 0, Math.PI * 2);
+    ctx.fill();
+  } else {
+    // Spent: spikes folded flat and grey, no red anywhere.
+    ctx.fillStyle = '#4a4f57';
+    for (const sx of [-12, 0, 12]) {
+      ctx.beginPath();
+      ctx.ellipse(sx, 4, 7, 2.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
   }
   ctx.restore();
 }
 
-/** V6 — a lamp turret: a squat stone post with a brass lamp on top and a
- * short barrel that tracks its aim, so the direction it watches is readable.
- * FIX (V6 fix round): the first turret read as a pebble at shot scale —
- * the user could not see it in shot 3 at all, so the shop's second item
- * only existed in the ledger. It is now ~1.7x bigger, with a lit ground
- * ring under it that lifts it off the sand, a taller post, a bigger lamp
- * with a stronger glow, and a longer barrel with a hot muzzle. Same anchor
- * (t.x, t.y is the base centre) and same rules — only the drawing grew. */
+/** TURRET REDRAW (user's second reference photo, 19:59 02/12) — the old
+ * turret was a small grey box with a lamp, a pebble with a barrel. The
+ * user's photo is a tower-defense wall: a CHUNKY GREY STONE TOWER with a
+ * wide stepped base, a COLOURED CRYSTAL glowing on its roof, and a thick
+ * BLACK CANNON barrel sticking out. This is that, on the island sand: a
+ * stepped stone base, a tall stone tower body with a light top edge and
+ * dark joints, a faceted BLUE crystal on the roof with a glow (blue, so it
+ * never reads as the traps' red or the crates' gold), and a fat black
+ * cannon that tracks its aim with a hot muzzle. A soft blue ground glow
+ * lifts it off the sand. A spent turret (out of rounds) goes grey and cold
+ * — crystal dark, barrel grey, no glow — so spent reads as spent. Same
+ * anchor (t.x, t.y is the base centre) and same rules — only the drawing
+ * changed. */
 function paintTurret(ctx, t, time) {
   ctx.save();
   ctx.translate(t.x, t.y);
-  // Lit ground ring — the turret's own circle of lamplight, so it never
-  // melts into the sand even at shot scale.
+  // Soft blue ground glow under the tower, so it never melts into the sand.
   if (!t.spent) {
-    ctx.fillStyle = 'rgba(255, 209, 102, 0.14)';
+    ctx.fillStyle = 'rgba(90, 170, 255, 0.13)';
     ctx.beginPath();
-    ctx.ellipse(0, 20, 34, 11, 0, 0, Math.PI * 2);
+    ctx.ellipse(0, 22, 40, 13, 0, 0, Math.PI * 2);
     ctx.fill();
-    ctx.strokeStyle = 'rgba(255, 209, 102, 0.75)';
+    ctx.strokeStyle = 'rgba(120, 190, 255, 0.55)';
     ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.ellipse(0, 20, 34, 11, 0, 0, Math.PI * 2);
+    ctx.ellipse(0, 22, 40, 13, 0, 0, Math.PI * 2);
     ctx.stroke();
   } else {
     ctx.strokeStyle = 'rgba(124, 138, 153, 0.5)';
     ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.ellipse(0, 20, 34, 11, 0, 0, Math.PI * 2);
+    ctx.ellipse(0, 22, 40, 13, 0, 0, Math.PI * 2);
     ctx.stroke();
   }
-  // Shadow.
+  // Shadow under the base.
   ctx.fillStyle = 'rgba(0,0,0,0.35)';
   ctx.beginPath();
-  ctx.ellipse(0, 20, 26, 8, 0, 0, Math.PI * 2);
+  ctx.ellipse(0, 22, 30, 9, 0, 0, Math.PI * 2);
   ctx.fill();
-  // Stone post, taller and wider than the first version.
+  // Stepped stone base: a wide bottom slab, then the tower body.
+  ctx.fillStyle = t.spent ? '#3f444b' : '#4d545e';
+  ctx.fillRect(-27, 10, 54, 12);
+  ctx.fillStyle = t.spent ? '#565c64' : '#6a7480';
+  ctx.fillRect(-27, 10, 54, 4);
   ctx.fillStyle = t.spent ? '#454a52' : '#5d6b7a';
-  ctx.fillRect(-17, -14, 34, 34);
+  ctx.fillRect(-22, -26, 44, 38);
+  // Stone top edge + joints, so the tower reads as blocks, not a box.
   ctx.fillStyle = t.spent ? '#5a6068' : '#7c8a99';
-  ctx.fillRect(-17, -14, 34, 9);
-  ctx.fillStyle = t.spent ? '#3a3f45' : '#4a5563';
-  ctx.fillRect(-17, 12, 34, 8);
-  // Brass lamp on the post, glowing — grey and cold once the turret is
-  // out of rounds, so a spent turret reads as spent on the island.
-  ctx.fillStyle = t.spent ? '#6a6f75' : COLORS.crate;
-  ctx.beginPath();
-  ctx.arc(0, -21, 8, 0, Math.PI * 2);
-  ctx.fill();
+  ctx.fillRect(-22, -26, 44, 8);
+  ctx.fillStyle = t.spent ? '#3a3f45' : '#49525d';
+  ctx.fillRect(-22, -8, 44, 3);
+  ctx.fillRect(-1, -26, 2, 38);
+  // Blue crystal on the roof, glowing — grey and dead once spent.
+  ctx.save();
+  ctx.translate(0, -34);
   if (!t.spent) {
-    ctx.fillStyle = COLORS.lampHot;
-    ctx.shadowColor = COLORS.lamp;
+    ctx.shadowColor = '#2f9dff';
     ctx.shadowBlur = 16;
-    ctx.beginPath();
-    ctx.arc(0, -21, 4, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.shadowBlur = 0;
+    ctx.fillStyle = '#2f9dff';
+  } else {
+    ctx.fillStyle = '#6a6f75';
   }
-  // Barrel, rotated to the aim, with a hot muzzle tip — cold grey once
-  // the turret is spent. Longer than before, so the aim reads at a glance.
+  ctx.beginPath();
+  ctx.moveTo(0, -12);
+  ctx.lineTo(9, 0);
+  ctx.lineTo(0, 10);
+  ctx.lineTo(-9, 0);
+  ctx.closePath();
+  ctx.fill();
+  ctx.shadowBlur = 0;
+  if (!t.spent) {
+    ctx.fillStyle = '#bfe3ff';
+    ctx.beginPath();
+    ctx.moveTo(0, -8);
+    ctx.lineTo(5, 0);
+    ctx.lineTo(0, 6);
+    ctx.lineTo(-5, 0);
+    ctx.closePath();
+    ctx.fill();
+  }
+  ctx.restore();
+  // Fat black cannon, rotated to the aim, with a hot muzzle tip — cold grey
+  // once the turret is spent. Long and thick, so the aim reads at a glance.
   ctx.save();
   ctx.rotate(t.angle);
-  ctx.strokeStyle = '#2b2b2b';
-  ctx.lineWidth = 8;
+  ctx.strokeStyle = '#1c1c1c';
+  ctx.lineWidth = 11;
   ctx.beginPath();
-  ctx.moveTo(0, 0);
-  ctx.lineTo(34, 0);
+  ctx.moveTo(0, -2);
+  ctx.lineTo(42, -2);
   ctx.stroke();
+  ctx.fillStyle = '#1c1c1c';
+  ctx.beginPath();
+  ctx.arc(42, -2, 6, 0, Math.PI * 2);
+  ctx.fill();
   ctx.fillStyle = t.spent ? '#6a6f75' : COLORS.lampHot;
   ctx.beginPath();
-  ctx.arc(34, 0, 4, 0, Math.PI * 2);
+  ctx.arc(42, -2, 3, 0, Math.PI * 2);
   ctx.fill();
   ctx.restore();
   ctx.restore();
