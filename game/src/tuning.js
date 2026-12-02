@@ -86,6 +86,57 @@ export const BOSS_EVERY = 5;
 export const BOSS_HITS = 3;
 export const BOSS_NAMES = ['GALE-MOTHER RUE', 'THE DROWNED CHOIR', 'STORM-KING BRINE'];
 
+// --- V6: WEAPON UPGRADES — bought with salvage, real rules -----------------
+// Three levels, each a real change to how bolts fly. Lv1 is the standard
+// bolt V1–V5 fired. Lv2 pierces: one bolt can kill two wraiths in a line.
+// Lv3 fires twin bolts (two barrels, slight spread), each still piercing.
+// Costs are paid from the salvage purse; the ledger receipts every purchase
+// and the purse identity is salvageEarned − salvageSpent = salvage.
+export const WEAPON = {
+  levels: [
+    { name: 'STANDARD BOLT', cost: 0, pierce: 0, bolts: 1 },
+    { name: 'PIERCING BOLT', cost: 300, pierce: 1, bolts: 1 },
+    { name: 'TWIN BOLT', cost: 600, pierce: 1, bolts: 2 },
+  ],
+};
+
+// --- V6: THE SHOP — traps and an auto-turret, bought with salvage ---------
+// A spike trap is laid at Mara's feet: the first ordinary wraith that steps
+// on it dies (the boss is too big to trip it). A lamp turret is built where
+// Mara stands: it aims itself at the nearest wraith in range and fires one
+// bolt every 2 seconds. Turret bolts never break Mara's combo when they miss
+// and never touch the boss — the boss fight stays hers alone. A turret is a
+// consumable: it carries 20 rounds, then goes dark and must be rebuilt, so
+// standing still can never farm the lamp safe behind it.
+export const SHOP = {
+  trapCost: 150,
+  turretCost: 400,
+  maxTraps: 4,
+  maxTurrets: 2,
+  trapRadius: 26,
+  turretRange: 380,
+  turretCooldown: 2.0,
+  turretAmmo: 20,
+};
+
+// --- V6: THE DAILY WATCH — one claim per day of the keeper's watch --------
+// Seven days, escalating. Each new game opens the next day of the watch;
+// the day's reward can be claimed once — a second claim the same day pays 0.
+// Flames and bolts are capped by their real reserves (5 flames, 30 bolts),
+// so the ledger prints what was actually granted, never a promise.
+export const WATCH = {
+  maxFlames: 5,
+  rewards: [
+    { kind: 'flame', amount: 1, label: '+1 FLAME' },
+    { kind: 'bolts', amount: 10, label: '+10 BOLTS' },
+    { kind: 'salvage', amount: 50, label: '+50 SALVAGE' },
+    { kind: 'salvage', amount: 100, label: '+100 SALVAGE' },
+    { kind: 'flame', amount: 1, label: '+1 FLAME' },
+    { kind: 'salvage', amount: 150, label: '+150 SALVAGE' },
+    { kind: 'salvage', amount: 200, label: '+200 SALVAGE' },
+  ],
+};
+
 // --- V3: the ROGUE WAVE — a telegraphed surge lane across the deck --------
 // Every ROGUE_EVERY seconds of play a warning line marks a horizontal lane
 // across the island for ROGUE_WARN_SECONDS; then the surge floods that lane
@@ -157,4 +208,10 @@ export const KEYS = {
   pause: ['KeyP'],
   mute: ['KeyM'],
   bill: ['KeyT'],
+  // V6 — the armoury and the watch: U upgrades the bolt, 1 lays a spike
+  // trap, 2 builds a lamp turret, G claims today's Daily Watch reward.
+  upgrade: ['KeyU'],
+  trap: ['Digit1'],
+  turret: ['Digit2'],
+  watch: ['KeyG'],
 };

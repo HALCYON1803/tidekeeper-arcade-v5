@@ -107,6 +107,20 @@ function handleQueue(queue) {
     } else if (q === 'bill' && s.screen === SCREEN_BILL) {
       sim.beginWave();
     }
+    // V6 — the armoury and the watch, live in play only. Each buy is a real
+    // rule in the sim (purse, caps, once-a-day); a failed buy stays silent.
+    if (q === 'upgrade' && s.screen === SCREEN_PLAY) {
+      if (sim.buyWeapon()) { sounds.ensure(); sounds.click(); }
+    }
+    if (q === 'trap' && s.screen === SCREEN_PLAY) {
+      if (sim.buyTrap()) { sounds.ensure(); sounds.click(); }
+    }
+    if (q === 'turret' && s.screen === SCREEN_PLAY) {
+      if (sim.buyTurret()) { sounds.ensure(); sounds.click(); }
+    }
+    if (q === 'watch' && s.screen === SCREEN_PLAY) {
+      if (sim.claimWatch()) { sounds.ensure(); sounds.click(); }
+    }
     if (q === 'fire' && s.screen === SCREEN_TITLE) {
       sounds.ensure();
       sounds.click();

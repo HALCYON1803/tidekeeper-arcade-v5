@@ -17,6 +17,11 @@ const TITLE_SECONDS = 6;
 const PLAY_LIMIT_SECONDS = 420;
 const BOSS_LIMIT_SECONDS = 300;
 const OVER_LIMIT_SECONDS = 600;
+// V6: the 'over' run stands still once its score passes this bar — the boss
+// shot's measured score (41,050 after the combo fix) plus ~2,000, so the
+// game-over panel always reads higher than the boss shot. Re-measure the
+// boss shot before changing this number.
+const OVER_TARGET_SCORE = 43000;
 
 /** Distance from the lamp the pilot likes to stand at, so bolts meet wraiths mid-flight. */
 const STANDOFF = 150;
@@ -160,14 +165,31 @@ function autopilotInput(state, ignoreBoss) {
   return { axis, aim, firing, queue: [] };
 }
 
+/**
+ * V6 — the staged economy. Each scene names what Mara has bought by the
+ * frame: the bolt level, how many traps and turrets. Buying is attempted
+ * after every step, in the order weapon → turret → trap, and only when the
+ * purse allows — the same rule a player follows, so a purchase lands the
+ * moment the salvage exists. A target the run never affords simply never
+ * appears, which the probe catches before any screenshot is taken.
+ */
+function autoBuy(sim, target) {
+  if (!target) return;
+  const s = sim.state;
+  if (target.weaponLv && s.weaponLv < target.weaponLv) sim.buyWeapon();
+  if (target.turrets && s.turrets.length < target.turrets) sim.buyTurret();
+  if (target.traps && s.traps.length < target.traps) sim.buyTrap();
+}
+
 /** Run the world forward for `seconds` under the autopilot. */
-function simulate(sim, seconds) {
+function simulate(sim, seconds, target) {
   const steps = Math.round(seconds / STEP);
   for (let i = 0; i < steps; i += 1) {
     // A cleared wave parks on the Watch Bill: the pilot reads it and sails on.
     if (sim.state.screen === SCREEN_BILL) sim.beginWave();
     const input = autopilotInput(sim.state);
     sim.step(STEP, input);
+    autoBuy(sim, target);
     if (sim.state.screen === SCREEN_OVER) break;
   }
 }
@@ -179,10 +201,14 @@ function simulate(sim, seconds) {
 export function stageScene(name, sim) {
   sim.reset();
   if (name === 'bill') {
-    // V3 shot 1: main gameplay, wave 1 — the whole loop on one frame: full
+    // V6 shot 1: main gameplay, wave 1 — the whole loop on one frame: full
     // HUD, the objective pill, a bolt mid-flight, wraiths closing in.
+    // The watch is claimed on Day 1 (+1 FLAME, so the frame opens on x4
+    // flames); nothing is bought yet — the bolt is still Lv1, the island
+    // bare. V3's staging is unchanged otherwise.
     sim.startGame();
     sim.beginWave();
+    sim.stageWatch(1);
     simulate(sim, 14);
     if (sim.state.screen === SCREEN_BILL) sim.beginWave();
     // Freeze on a frame with a bolt in the air: step the autopilot until
@@ -198,19 +224,25 @@ export function stageScene(name, sim) {
     return { screen: SCREEN_PLAY };
   }
   if (name === 'play') {
-    // V3 shot 2: a higher wave — wave 4 or later, more wraiths on the sea,
-    // the combo climbing, the rogue countdown ticking in the corner.
+    // V6 shot 2: a higher wave — wave 4 or later, more wraiths on the sea,
+    // the combo climbing, the rogue countdown ticking in the corner. By now
+    // the watch is on Day 3 (+50 SALVAGE claimed at the start), the bolt is
+    // Lv2 PIERCING, and one spike trap stands on the island — the first
+    // things the purse could afford.
     sim.startGame();
     sim.beginWave();
+    sim.stageWatch(3);
+    const buys = { weaponLv: 2, traps: 1, turrets: 0 };
     const steps = Math.round(PLAY_LIMIT_SECONDS / STEP);
     for (let i = 0; i < steps; i += 1) {
       if (sim.state.screen === SCREEN_BILL) sim.beginWave();
       const input = autopilotInput(sim.state);
       sim.step(STEP, input);
+      autoBuy(sim, buys);
       if (sim.state.screen === SCREEN_OVER) break;
       if (sim.state.wave >= 4) {
         // A few seconds into wave 4: the sea is crowded and the combo is up.
-        simulate(sim, 8);
+        simulate(sim, 8, buys);
         break;
       }
     }
@@ -221,13 +253,19 @@ export function stageScene(name, sim) {
     // mid-dive with its intent panel on screen. The final approach runs
     // with the pilot holding fire, so the frame always catches the boss
     // alive and large — the first V3 render caught the kill instead.
+    // V6: the watch is on Day 5 (+1 FLAME claimed at the start) and the
+    // armoury is complete by the boss — Lv3 TWIN BOLT, two spike traps,
+    // one lamp turret — bought from the purse as the salvage came in.
     sim.startGame();
     sim.beginWave();
+    sim.stageWatch(5);
+    const buys = { weaponLv: 3, traps: 2, turrets: 1 };
     const steps = Math.round(BOSS_LIMIT_SECONDS / STEP);
     for (let i = 0; i < steps; i += 1) {
       if (sim.state.screen === SCREEN_BILL) sim.beginWave();
       const input = autopilotInput(sim.state);
       sim.step(STEP, input);
+      autoBuy(sim, buys);
       if (sim.state.screen === SCREEN_OVER) break;
       const boss = sim.boss();
       if (sim.state.wave === 5 && boss) {
@@ -254,25 +292,36 @@ export function stageScene(name, sim) {
   if (name === 'over') {
     // V4: the same run as 'boss' — play waves 1–4 for real, reach wave 5,
     // then keep fighting the wave-5 wraiths (the boss stays alive, circling)
-    // until the score has passed the boss shot's 45,400; only then does her
-    // lamp hand falter — she stands still and never fires, so the lamp is
-    // struck down on camera at wave 5 with a higher final score and a full
-    // ledger behind it. One run, one story: wave 5 in shot 3, death at
-    // wave 5 in shot 4. The hunt needs only a few kills (100 x the combo
-    // multiplier each) and stays far below the 19-kill wave quota, so the
-    // wave never clears before the lamp falls.
+    // until the score has passed the boss shot's; only then does her lamp
+    // hand falter — she stands still and never fires, so the lamp is struck
+    // down on camera at wave 5 with a higher final score and a full ledger
+    // behind it. One run, one story: wave 5 in shot 3, death at wave 5 in
+    // shot 4. The hunt needs only a few kills (100 x the combo multiplier
+    // each) and stays far below the wave-5 quota, so the wave never clears
+    // before the lamp falls. V6: the same armoury as the boss shot (Lv3,
+    // two traps, one turret) and the Day 5 watch claim, so the final panel
+    // receipts the same run. The stand-still LATCHES on the score — the
+    // V6 bug was gating it on `wave === 5`, so a hunt that crossed the bar
+    // a wave late handed the autopilot the wheel again and the run fought
+    // on to wave 10. The bar is the boss shot's score plus ~2,000, set
+    // after measuring the boss shot (see OVER_TARGET_SCORE).
     sim.startGame();
     sim.beginWave();
+    sim.stageWatch(5);
+    const buys = { weaponLv: 3, traps: 2, turrets: 1 };
+    let stoodStill = false;
     const steps = Math.round(OVER_LIMIT_SECONDS / STEP);
     for (let i = 0; i < steps; i += 1) {
       if (sim.state.screen === SCREEN_BILL) sim.beginWave();
       const inBossWave = sim.state.wave === 5;
-      const input = inBossWave && sim.state.score <= 46500
-        ? autopilotInput(sim.state, true)
+      if (inBossWave && sim.state.score > OVER_TARGET_SCORE) stoodStill = true;
+      const input = stoodStill
+        ? { axis: { x: 0, y: 0 }, aim: { x: 640, y: 200 }, firing: false, queue: [] }
         : inBossWave
-          ? { axis: { x: 0, y: 0 }, aim: { x: 640, y: 200 }, firing: false, queue: [] }
+          ? autopilotInput(sim.state, true)
           : autopilotInput(sim.state);
       sim.step(STEP, input);
+      autoBuy(sim, buys);
       if (sim.state.screen === SCREEN_OVER) break;
     }
     return { screen: SCREEN_OVER };

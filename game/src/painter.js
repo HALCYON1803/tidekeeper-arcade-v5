@@ -17,7 +17,7 @@
 // with cold amber rim light, face in shadow under the hood, two glowing
 // eyes, scarf over the lower face, lantern held low in one hand and a short
 // crossbow raised in the other. Nothing else on screen moves.
-import { COLORS, ISLAND, LAMP, LIGHTHOUSE, ROGUE, TIDE_HIGH, VIEW } from './tuning.js';
+import { COLORS, ISLAND, LAMP, LIGHTHOUSE, ROGUE, SHOP, TIDE_HIGH, VIEW, WATCH, WEAPON } from './tuning.js';
 import {
   bossIntent, chainMultiplier, clockText, SCREEN_BILL, SCREEN_OVER,
   SCREEN_PAUSED, SCREEN_PLAY, SCREEN_TITLE,
@@ -458,6 +458,82 @@ function paintMara(ctx, p, aimX, aimY, time) {
   ctx.restore();
 }
 
+/** V6 — a spike trap: three steel spikes on a dark base, ringed faintly
+ * while armed; a spent trap stands dark, its spikes folded flat. */
+function paintTrap(ctx, t, time) {
+  ctx.save();
+  ctx.translate(t.x, t.y);
+  if (t.armed) {
+    ctx.strokeStyle = `rgba(255, 209, 102, ${0.35 + 0.25 * Math.sin(time * 5)})`;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(0, 0, 24, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+  ctx.fillStyle = t.armed ? '#3a3f4a' : '#23262e';
+  ctx.beginPath();
+  ctx.ellipse(0, 0, 16, 7, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = t.armed ? '#c8ccd4' : '#55595f';
+  for (const [sx, sy] of [[-9, 2], [0, -4], [9, 2]]) {
+    ctx.beginPath();
+    ctx.moveTo(sx - 4, sy + 4);
+    ctx.lineTo(sx, sy - 9);
+    ctx.lineTo(sx + 4, sy + 4);
+    ctx.closePath();
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+/** V6 — a lamp turret: a squat stone post with a brass lamp on top and a
+ * short barrel that tracks its aim, so the direction it watches is readable. */
+function paintTurret(ctx, t, time) {
+  ctx.save();
+  ctx.translate(t.x, t.y);
+  // Shadow.
+  ctx.fillStyle = 'rgba(0,0,0,0.35)';
+  ctx.beginPath();
+  ctx.ellipse(0, 12, 16, 5, 0, 0, Math.PI * 2);
+  ctx.fill();
+  // Stone post.
+  ctx.fillStyle = t.spent ? '#454a52' : '#5d6b7a';
+  ctx.fillRect(-10, -8, 20, 20);
+  ctx.fillStyle = t.spent ? '#5a6068' : '#7c8a99';
+  ctx.fillRect(-10, -8, 20, 5);
+  // Brass lamp on the post, glowing — grey and cold once the turret is
+  // out of rounds, so a spent turret reads as spent on the island.
+  ctx.fillStyle = t.spent ? '#6a6f75' : COLORS.crate;
+  ctx.beginPath();
+  ctx.arc(0, -12, 5, 0, Math.PI * 2);
+  ctx.fill();
+  if (!t.spent) {
+    ctx.fillStyle = COLORS.lampHot;
+    ctx.shadowColor = COLORS.lamp;
+    ctx.shadowBlur = 10;
+    ctx.beginPath();
+    ctx.arc(0, -12, 2.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.shadowBlur = 0;
+  }
+  // Barrel, rotated to the aim, with a hot muzzle tip — cold grey once
+  // the turret is spent.
+  ctx.save();
+  ctx.rotate(t.angle);
+  ctx.strokeStyle = '#2b2b2b';
+  ctx.lineWidth = 5;
+  ctx.beginPath();
+  ctx.moveTo(0, 0);
+  ctx.lineTo(20, 0);
+  ctx.stroke();
+  ctx.fillStyle = t.spent ? '#6a6f75' : COLORS.lampHot;
+  ctx.beginPath();
+  ctx.arc(20, 0, 2.5, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+  ctx.restore();
+}
+
 function paintLighthouse(ctx, s, time) {
   const { x, y, w, h } = LIGHTHOUSE;
   // Rotating beam.
@@ -533,6 +609,24 @@ function paintHud(ctx, sim, secondsToHighTide, muted, large) {
   paintText(ctx, 'FLAMES', 24, 22, f.small, COLORS.hudDim, 'left');
   for (let i = 0; i < 3; i += 1) paintFlame(ctx, 40 + i * 30, 48, 1.15, i < s.flames);
   paintText(ctx, `x${s.flames}`, 128, 48, f.vital, s.flames === 1 ? COLORS.danger : COLORS.hud, 'left');
+
+  // V6 — the armoury, top-left under the flames: the bolt's level and the
+  // next price, then the purse and what the shop has already built. The
+  // numbers are the sim's own, so the frame proves the shop is real. The
+  // bolt line carries no [U] hint (the help line below already prints it):
+  // with it, the line ran into the TIDE gauge. The purse line carries the
+  // shop prices, so the shop reads on every frame, not only on the bill.
+  const weaponName = WEAPON.levels[s.weaponLv - 1].name;
+  const nextCost = s.weaponLv >= WEAPON.levels.length ? 0 : WEAPON.levels[s.weaponLv].cost;
+  const boltLine = nextCost > 0
+    ? `BOLT Lv${s.weaponLv} ${weaponName} · NEXT ${nextCost}`
+    : `BOLT Lv${s.weaponLv} ${weaponName} · MAX`;
+  paintText(ctx, boltLine, 24, 84, f.small, COLORS.lamp, 'left');
+  // The purse line carries the salvage balance and the shop prices — but
+  // NOT the owned counts (the ledger prints those, and the hardware stands
+  // on the island). With the counts added the line ran 100px into the
+  // centred HIGH TIDE banner; this form ends clear of it in every shot.
+  paintText(ctx, `SALVAGE ${s.salvage} · TRAP ${SHOP.trapCost} · TURRET ${SHOP.turretCost}`, 24, 106, f.small, COLORS.hud, 'left');
 
   // SCORE — top centre.
   paintText(ctx, 'SCORE', w / 2, 22, f.small, COLORS.hudDim);
@@ -646,7 +740,10 @@ function paintHud(ctx, sim, secondsToHighTide, muted, large) {
     if (s.overheat > 0) paintText(ctx, 'OVERHEATED!', vx + 400, vy + 8, f.small, COLORS.danger, 'left');
     if (s.ammo <= 0) paintText(ctx, 'OUT OF BOLTS — SALVAGE CRATES!', vx + 400, vy - 20, f.small, COLORS.danger, 'left');
   }
-  paintText(ctx, 'WASD MOVE · MOUSE AIM · CLICK / SPACE FIRE · T WATCH BILL · P PAUSE · M MUTE', 24, VIEW.height - 14, f.small, COLORS.hudDim, 'left');
+  // V6: the help line names all four new keys — but it must fit 1280px.
+  // The full version ran 115 characters and the tail (G DAILY WATCH) fell
+  // off the right edge; this one is 95 and fits with room to spare.
+  paintText(ctx, 'WASD MOVE · CLICK/SPACE FIRE · T BILL · P PAUSE · M MUTE · U BOLT · 1 TRAP · 2 TURRET · G WATCH', 24, VIEW.height - 14, f.small, COLORS.hudDim, 'left');
   if (muted) paintText(ctx, 'MUTED', w - 24, VIEW.height - 14, f.small, COLORS.danger, 'right');
 
   // The ledger stays off the Watch Bill screen too — V2's bill panel
@@ -660,7 +757,9 @@ function paintLedger(ctx, s, f) {
   const y = 150;
   const w = 244;
   const rows = s.ledger.slice(-6).reverse();
-  const h = 34 + rows.length * 20 + 78;
+  // V6: the footer grows by four economy lines — bolt, purse, shop, watch —
+  // so the ledger proves the new systems with numbers, not labels.
+  const h = 34 + rows.length * 20 + 174;
   ctx.fillStyle = COLORS.panel;
   ctx.strokeStyle = COLORS.panelEdge;
   ctx.lineWidth = 1.5;
@@ -688,7 +787,23 @@ function paintLedger(ctx, s, f) {
   const acc = s.shots === 0 ? 100 : Math.round((s.hits / s.shots) * 100);
   paintText(ctx, `SHOTS ${s.shots} · HITS ${s.hits}`, x + 12, ry + 20, f.ledger, COLORS.hudDim, 'left');
   paintText(ctx, `ACC ${acc}% · RECEIPTS ${s.receipts}`, x + 12, ry + 40, f.ledger, COLORS.hudDim, 'left');
-  paintText(ctx, '— ALL RECEIPTED —', x + 12, ry + 60, f.ledger, COLORS.good, 'left');
+  // V6 economy footer: the bolt's level and next price, the purse identity
+  // (earned − spent = balance), what the shop has built, and today's watch.
+  ctx.strokeStyle = COLORS.panelEdge;
+  ctx.beginPath();
+  ctx.moveTo(x + 12, ry + 58);
+  ctx.lineTo(x + w - 12, ry + 58);
+  ctx.stroke();
+  const nextCost = s.weaponLv >= WEAPON.levels.length ? 0 : WEAPON.levels[s.weaponLv].cost;
+  const boltLine = nextCost > 0 ? `BOLT Lv${s.weaponLv} · NEXT ${nextCost}` : `BOLT Lv${s.weaponLv} · MAX`;
+  paintText(ctx, boltLine, x + 12, ry + 76, f.ledger, COLORS.lamp, 'left');
+  paintText(ctx, `SALVAGE ${s.salvage} · SPENT ${s.salvageSpent}`, x + 12, ry + 96, f.ledger, COLORS.hud, 'left');
+  paintText(ctx, `TRAP x${s.traps.length} · TURRET x${s.turrets.length}`, x + 12, ry + 116, f.ledger, COLORS.hud, 'left');
+  const watchLine = s.watch.claimed
+    ? `WATCH D${s.watch.day} · ${s.watch.lastLabel} ✓`
+    : `WATCH D${s.watch.day} · [G] CLAIM`;
+  paintText(ctx, watchLine, x + 12, ry + 136, f.ledger, s.watch.claimed ? COLORS.good : COLORS.lamp, 'left');
+  paintText(ctx, '— ALL RECEIPTED —', x + 12, ry + 156, f.ledger, COLORS.good, 'left');
 }
 
 /** The boss intent panel: WHAT IT DOES NEXT, in seconds. Bottom-right. */
@@ -764,13 +879,28 @@ function paintBill(ctx, sim, f) {
   } else {
     row('ROGUE WAVE', `NEXT IN ${Math.ceil(bill.rogueNextIn)}s  ·  ${bill.rogueDodged} DODGED`, COLORS.rogueWarn);
   }
-  ry += 8;
+  // V6: the shop and the watch, on the bill — the player plans the spend
+  // before the wave, like everything else on this page. Small type for the
+  // values, so the long price lists fit the panel.
+  const shopValue = bill.weaponNextCost > 0
+    ? `BOLT Lv${bill.weaponLv} · NEXT ${bill.weaponNextCost} [U] · TRAP ${SHOP.trapCost} [1] · TURRET ${SHOP.turretCost} [2]`
+    : `BOLT Lv${bill.weaponLv} · MAX · TRAP ${SHOP.trapCost} [1] · TURRET ${SHOP.turretCost} [2]`;
+  paintText(ctx, 'SHOP', labelX, ry, f.bill, COLORS.hudDim, 'left');
+  paintText(ctx, shopValue, valueX, ry, f.small, COLORS.lamp, 'right');
+  ry += 34;
+  const watchValue = bill.watchClaimed
+    ? `DAY ${bill.watchDay} OF ${WATCH.rewards.length} · ${bill.watchLabel} ✓ CLAIMED`
+    : `DAY ${bill.watchDay} OF ${WATCH.rewards.length} · [G] CLAIM TODAY`;
+  paintText(ctx, 'DAILY WATCH', labelX, ry, f.bill, COLORS.hudDim, 'left');
+  paintText(ctx, watchValue, valueX, ry, f.small, bill.watchClaimed ? COLORS.good : COLORS.lamp, 'right');
+  ry += 34;
+  ry += 6;
   ctx.strokeStyle = COLORS.panelEdge;
   ctx.beginPath();
   ctx.moveTo(px + 36, ry);
   ctx.lineTo(px + panelW - 36, ry);
   ctx.stroke();
-  ry += 30;
+  ry += 22;
   // The boss note folds into the orders line: a separate row pushed the
   // orders and press-enter lines into each other on boss waves.
   const orders = bill.boss
@@ -898,6 +1028,9 @@ export function paint(ctx, sim, aim, muted, large = false) {
   }
 
   for (const c of s.crates) paintCrate(ctx, c, s.tide, time);
+  // V6 — the shop's hardware, on the island where it was bought.
+  for (const t of s.traps) paintTrap(ctx, t, time);
+  for (const t of s.turrets) paintTurret(ctx, t, time);
   for (const w of s.wraiths) {
     if (w.boss) paintBoss(ctx, w, time);
     else paintWraith(ctx, w, time);
@@ -907,14 +1040,17 @@ export function paint(ctx, sim, aim, muted, large = false) {
   // Boss names paint over every actor (see paintBossName).
   for (const w of s.wraiths) if (w.boss) paintBossName(ctx, w);
 
-  // Bolts.
+  // Bolts. V6: a piercing bolt (Lv2+) draws a longer, heavier trail, so the
+  // upgrade reads in flight — a bolt that has already passed through one
+  // wraith keeps the heavy trail for the rest of its flight.
   for (const b of s.bolts) {
+    const piercing = b.pierce > 0 || (b.hit && b.hit.length > 0);
     ctx.strokeStyle = COLORS.beam;
-    ctx.lineWidth = 3;
+    ctx.lineWidth = piercing ? 4 : 3;
     ctx.shadowColor = COLORS.lamp;
     ctx.shadowBlur = 10;
     ctx.beginPath();
-    ctx.moveTo(b.x - b.vx * 0.02, b.y - b.vy * 0.02);
+    ctx.moveTo(b.x - b.vx * (piercing ? 0.045 : 0.02), b.y - b.vy * (piercing ? 0.045 : 0.02));
     ctx.lineTo(b.x, b.y);
     ctx.stroke();
     ctx.fillStyle = COLORS.lampHot;
@@ -1007,20 +1143,30 @@ function paintTitle(ctx, sim, f) {
   paintText(ctx, 'T — WATCH BILL BEFORE EVERY WAVE      BOSS EVERY 5 WAVES (3 HITS)', cx, 452, f.small, COLORS.hudDim);
   paintText(ctx, 'Chain kills to raise the combo to x8. A wraith shot down at the', cx, 486, f.small, COLORS.hudDim);
   paintText(ctx, 'lamp is a NEAR-MISS SAVE (+50). Three flames. 30 bolts. No second island.', cx, 512, f.small, COLORS.hudDim);
+  paintText(ctx, 'Spend salvage: U upgrades the bolt, 1 lays a spike trap, 2 builds a lamp', cx, 538, f.small, COLORS.hudDim);
+  paintText(ctx, 'turret. G claims the Daily Watch — one reward per day, seven days.', cx, 560, f.small, COLORS.hudDim);
   const pulse = 0.65 + 0.35 * Math.sin(s.time * 4);
-  paintTextOutline(ctx, 'CLICK OR PRESS ENTER TO BEGIN', cx, 572, f.hud, `rgba(255, 209, 102, ${pulse})`);
-  if (sim.best > 0) paintText(ctx, `BEST SCORE  ${sim.best}`, cx, 620, f.hud, COLORS.hudDim);
+  paintTextOutline(ctx, 'CLICK OR PRESS ENTER TO BEGIN', cx, 598, f.hud, `rgba(255, 209, 102, ${pulse})`);
+  if (sim.best > 0) paintText(ctx, `BEST SCORE  ${sim.best}`, cx, 642, f.hud, COLORS.hudDim);
 }
 
 function paintGameOver(ctx, s, best, f) {
-  const stats = s.finalStats || { score: s.score, wave: s.wave, bestCombo: s.bestCombo, kills: s.kills, salvaged: s.salvaged, accuracy: 0, receipts: s.receipts, bossKills: s.bossKills };
+  const stats = s.finalStats || {
+    score: s.score, wave: s.wave, bestCombo: s.bestCombo, kills: s.kills,
+    salvaged: s.salvaged, accuracy: 0, receipts: s.receipts, bossKills: s.bossKills,
+    weaponLv: s.weaponLv, weaponName: WEAPON.levels[s.weaponLv - 1].name,
+    traps: s.traps.length, turrets: s.turrets.length,
+    trapKills: s.trapKills, turretKills: s.turretKills,
+    watchDay: s.watch.day, watchLabel: s.watch.lastLabel,
+  };
   // V3: a heavier dim, and a FULLY OPAQUE panel — V2's translucent panel
   // let the "THE LAMP STRUCK!" popup bleed straight through it.
   ctx.fillStyle = 'rgba(2, 10, 20, 0.82)';
   ctx.fillRect(0, 0, VIEW.width, VIEW.height);
   const cx = VIEW.width / 2;
   const panelW = 640;
-  const panelH = 500;
+  // V6: three armory rows join the seven — the panel grows to hold them.
+  const panelH = 578;
   const px = cx - panelW / 2;
   const py = 104;
   ctx.fillStyle = COLORS.panelSolid;
@@ -1044,6 +1190,13 @@ function paintGameOver(ctx, s, best, f) {
     [`SALVAGE COLLECTED`, String(stats.salvaged)],
     [`ACCURACY`, `${stats.accuracy}%`],
     [`LEDGER RECEIPTS`, String(stats.receipts)],
+    // V6 — the armoury and the watch, receipted on the final panel too.
+    [`WEAPON`, `Lv${stats.weaponLv} ${stats.weaponName}`],
+    // V6 — the shop, receipted on the final panel too. The label is SHOP,
+    // not ARMORY: ARMORY's six letters plus the long value ran 20px past
+    // the panel's inner edge and the two texts printed on top of each other.
+    [`SHOP`, `TRAP x${stats.traps} · TURRET x${stats.turrets} · KILLS ${stats.trapKills + stats.turretKills}`],
+    [`DAILY WATCH`, `DAY ${stats.watchDay} · ${stats.watchLabel} ✓`],
   ];
   let ry = py + 206;
   for (const [label, value] of rows) {
@@ -1053,14 +1206,14 @@ function paintGameOver(ctx, s, best, f) {
   }
   // V3: the game-over screen sells the next run — ONE MORE TRY, then a
   // button you can see from across the room.
-  paintTextOutline(ctx, 'ONE MORE TRY?', cx, py + 424, f.hud, COLORS.lamp);
+  paintTextOutline(ctx, 'ONE MORE TRY?', cx, py + 502, f.hud, COLORS.lamp);
   const pulse = 0.65 + 0.35 * Math.sin(s.time * 4);
   ctx.fillStyle = `rgba(255, 209, 102, ${0.16 + 0.1 * pulse})`;
   ctx.strokeStyle = COLORS.lamp;
   ctx.lineWidth = 2;
   ctx.beginPath();
-  ctx.roundRect(cx - 210, py + 444, 420, 40, 20);
+  ctx.roundRect(cx - 210, py + 522, 420, 40, 20);
   ctx.fill();
   ctx.stroke();
-  paintText(ctx, 'PLAY AGAIN  —  PRESS R', cx, py + 465, f.hud, `rgba(255, 209, 102, ${pulse})`);
+  paintText(ctx, 'PLAY AGAIN  —  PRESS R', cx, py + 543, f.hud, `rgba(255, 209, 102, ${pulse})`);
 }

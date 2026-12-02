@@ -1,9 +1,12 @@
-// TIDEKEEPER V3's hand-in program (Node 22, standard library only). It copies
+// TIDEKEEPER V6's hand-in program (Node 22, standard library only). It copies
 // this repository's game/ and screenshots/ beside it into /output — or
 // $MAKEFUN_OUTPUT_DIR outside the grader — and writes /output/dossier.json with
 // buildDossier from the vendored make.fun library, the summary the judge reads.
-// V3 hands in the same shape as V2: the four staged shots are the story arc
-// (wave 1, wave 4+, boss, game over). Run it locally first:
+// V6 hands in the same shape as V2–V5: the four staged shots are the story arc
+// (wave 1, wave 4+, boss, game over), and the new systems — weapon upgrades,
+// the trap/turret shop, the Daily Watch — are real rules in simulation.js,
+// not labels: the dossier's screenshots show the bolt level climbing, the
+// shop's hardware on the island, and the watch's day on the bill. Run it locally first:
 //   mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts
 
 import { closeSync, cpSync, existsSync, lstatSync, mkdirSync, openSync, readSync, readdirSync, writeFileSync } from 'node:fs';

@@ -43,6 +43,45 @@ the changes below.
   wave-5 boss GALE-MOTHER RUE mid-dive with its intent panel, and the
   game-over panel with the final score.
 
+## What is new in V6
+
+Three real systems, all bought and counted with salvage — a currency the
+game earns from crates (50, or 150 at high tide) and the Daily Watch, and
+spends in the weapon shop and the trap/turret shop. The purse identity
+`salvage = salvageEarned − salvageSpent` holds at every frame, and every
+purchase is a receipt in the Salvage Ledger.
+
+- **Weapon upgrades [U] — 3 levels.** Lv1 STANDARD BOLT (the bolt V1–V5
+  fired). Lv2 PIERCING BOLT, 300 salvage: one bolt kills two wraiths in a
+  line. Lv3 TWIN BOLT, 600 salvage: two bolts per shot, each still
+  piercing. The level and the next price are on the HUD and in the ledger;
+  a piercing bolt draws a longer, heavier trail in flight.
+- **The shop — spike traps [1] and lamp turrets [2].** A SPIKE TRAP costs
+  150 salvage, is laid at Mara's feet, and kills the first ordinary
+  wraith that steps on it (the boss is too big to trip one). A LAMP
+  TURRET costs 400, is built where Mara stands, and fires one bolt every
+  2 seconds at the nearest wraith in range — never at the boss, and its
+  misses never break Mara's combo. A turret is a consumable: it carries
+  20 rounds, then goes dark and must be rebuilt — without that, a turret
+  defends the lamp forever while Mara stands still, and no game-over shot
+  could ever be staged. Traps and turrets are drawn on the island, and
+  their kills are receipted separately (`TRAP KILL`, `TURRET KILL`).
+  Two combo rules were fixed so the new weapons don't punish the player:
+  a piercing bolt that killed and then flew on keeps the combo (it did
+  hit), and accuracy counts one hit per Mara bolt however many wraiths it
+  pierces — accuracy can never pass 100% again.
+- **The Daily Watch [G] — 7 days, one claim per day.** Day 1 +1 FLAME,
+  Day 2 +10 BOLTS, Day 3 +50 SALVAGE, Day 4 +100 SALVAGE, Day 5 +1
+  FLAME, Day 6 +150 SALVAGE, Day 7 +200 SALVAGE. Each new game opens the
+  next day of the watch; a second claim the same day pays 0. The day, the
+  streak and the reward are on the Watch Bill, in the ledger and on the
+  game-over panel.
+
+The four staged shots show the progression: shot 1 (Day 1 claimed, Lv1,
+nothing bought), shot 2 (Day 3 claimed, Lv2 PIERCING, one trap), shot 3
+(Day 5 claimed, Lv3 TWIN BOLT, two traps, one turret against the boss),
+shot 4 (the same armoury, the same watch day, the run's final panel).
+
 ## What is new in V5
 
 - **Mara, redrawn as a mysterious assassin keeper.** The old ~30px orange

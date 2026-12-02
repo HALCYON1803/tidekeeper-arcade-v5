@@ -31,7 +31,7 @@ export class Controls {
   }
 
   onKey(e, down) {
-    const gameKeys = [...KEYS.up, ...KEYS.down, ...KEYS.left, ...KEYS.right, ...KEYS.fire, ...KEYS.start, 'Space'];
+    const gameKeys = [...KEYS.up, ...KEYS.down, ...KEYS.left, ...KEYS.right, ...KEYS.fire, ...KEYS.start, 'Space', ...KEYS.upgrade, ...KEYS.trap, ...KEYS.turret, ...KEYS.watch];
     if (gameKeys.indexOf(e.code) !== -1) e.preventDefault();
     if (down && !this.keys.has(e.code)) {
       if (inList(KEYS.fire, e.code)) this.queue.push('fire');
@@ -40,6 +40,10 @@ export class Controls {
       if (inList(KEYS.pause, e.code)) this.queue.push('pause');
       if (inList(KEYS.mute, e.code)) this.queue.push('mute');
       if (inList(KEYS.bill, e.code)) this.queue.push('bill');
+      if (inList(KEYS.upgrade, e.code)) this.queue.push('upgrade');
+      if (inList(KEYS.trap, e.code)) this.queue.push('trap');
+      if (inList(KEYS.turret, e.code)) this.queue.push('turret');
+      if (inList(KEYS.watch, e.code)) this.queue.push('watch');
     }
     if (down) this.keys.add(e.code);
     else this.keys.delete(e.code);
@@ -74,7 +78,7 @@ export class Controls {
     return false;
   }
 
-  /** Take and clear the queued edge presses (fire/start/restart/pause/mute/bill). */
+  /** Take and clear the queued edge presses (fire/start/restart/pause/mute/bill/upgrade/trap/turret/watch). */
   takeQueue() {
     const out = this.queue;
     this.queue = [];
