@@ -487,48 +487,75 @@ function paintTrap(ctx, t, time) {
 }
 
 /** V6 — a lamp turret: a squat stone post with a brass lamp on top and a
- * short barrel that tracks its aim, so the direction it watches is readable. */
+ * short barrel that tracks its aim, so the direction it watches is readable.
+ * FIX (V6 fix round): the first turret read as a pebble at shot scale —
+ * the user could not see it in shot 3 at all, so the shop's second item
+ * only existed in the ledger. It is now ~1.7x bigger, with a lit ground
+ * ring under it that lifts it off the sand, a taller post, a bigger lamp
+ * with a stronger glow, and a longer barrel with a hot muzzle. Same anchor
+ * (t.x, t.y is the base centre) and same rules — only the drawing grew. */
 function paintTurret(ctx, t, time) {
   ctx.save();
   ctx.translate(t.x, t.y);
+  // Lit ground ring — the turret's own circle of lamplight, so it never
+  // melts into the sand even at shot scale.
+  if (!t.spent) {
+    ctx.fillStyle = 'rgba(255, 209, 102, 0.14)';
+    ctx.beginPath();
+    ctx.ellipse(0, 20, 34, 11, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(255, 209, 102, 0.75)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.ellipse(0, 20, 34, 11, 0, 0, Math.PI * 2);
+    ctx.stroke();
+  } else {
+    ctx.strokeStyle = 'rgba(124, 138, 153, 0.5)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.ellipse(0, 20, 34, 11, 0, 0, Math.PI * 2);
+    ctx.stroke();
+  }
   // Shadow.
   ctx.fillStyle = 'rgba(0,0,0,0.35)';
   ctx.beginPath();
-  ctx.ellipse(0, 12, 16, 5, 0, 0, Math.PI * 2);
+  ctx.ellipse(0, 20, 26, 8, 0, 0, Math.PI * 2);
   ctx.fill();
-  // Stone post.
+  // Stone post, taller and wider than the first version.
   ctx.fillStyle = t.spent ? '#454a52' : '#5d6b7a';
-  ctx.fillRect(-10, -8, 20, 20);
+  ctx.fillRect(-17, -14, 34, 34);
   ctx.fillStyle = t.spent ? '#5a6068' : '#7c8a99';
-  ctx.fillRect(-10, -8, 20, 5);
+  ctx.fillRect(-17, -14, 34, 9);
+  ctx.fillStyle = t.spent ? '#3a3f45' : '#4a5563';
+  ctx.fillRect(-17, 12, 34, 8);
   // Brass lamp on the post, glowing — grey and cold once the turret is
   // out of rounds, so a spent turret reads as spent on the island.
   ctx.fillStyle = t.spent ? '#6a6f75' : COLORS.crate;
   ctx.beginPath();
-  ctx.arc(0, -12, 5, 0, Math.PI * 2);
+  ctx.arc(0, -21, 8, 0, Math.PI * 2);
   ctx.fill();
   if (!t.spent) {
     ctx.fillStyle = COLORS.lampHot;
     ctx.shadowColor = COLORS.lamp;
-    ctx.shadowBlur = 10;
+    ctx.shadowBlur = 16;
     ctx.beginPath();
-    ctx.arc(0, -12, 2.5, 0, Math.PI * 2);
+    ctx.arc(0, -21, 4, 0, Math.PI * 2);
     ctx.fill();
     ctx.shadowBlur = 0;
   }
   // Barrel, rotated to the aim, with a hot muzzle tip — cold grey once
-  // the turret is spent.
+  // the turret is spent. Longer than before, so the aim reads at a glance.
   ctx.save();
   ctx.rotate(t.angle);
   ctx.strokeStyle = '#2b2b2b';
-  ctx.lineWidth = 5;
+  ctx.lineWidth = 8;
   ctx.beginPath();
   ctx.moveTo(0, 0);
-  ctx.lineTo(20, 0);
+  ctx.lineTo(34, 0);
   ctx.stroke();
   ctx.fillStyle = t.spent ? '#6a6f75' : COLORS.lampHot;
   ctx.beginPath();
-  ctx.arc(20, 0, 2.5, 0, Math.PI * 2);
+  ctx.arc(34, 0, 4, 0, Math.PI * 2);
   ctx.fill();
   ctx.restore();
   ctx.restore();
@@ -605,10 +632,16 @@ function paintHud(ctx, sim, secondsToHighTide, muted, large) {
   ctx.fillStyle = bar;
   ctx.fillRect(0, 0, w, 96);
 
-  // FLAMES — top-left corner, icons AND the count.
+  // FLAMES — top-left corner, icons AND the count. FIX (V6 fix round):
+  // the loop used to draw exactly 3 pips while the counter printed the
+  // real count — shot 3 caught 3 icons beside "x4" after the Daily Watch
+  // +1 flame. Now it draws one pip per flame (capped at 5, the most the
+  // top bar has room for) and the counter follows the last pip, so icons
+  // and number always agree.
   paintText(ctx, 'FLAMES', 24, 22, f.small, COLORS.hudDim, 'left');
-  for (let i = 0; i < 3; i += 1) paintFlame(ctx, 40 + i * 30, 48, 1.15, i < s.flames);
-  paintText(ctx, `x${s.flames}`, 128, 48, f.vital, s.flames === 1 ? COLORS.danger : COLORS.hud, 'left');
+  const flamePips = Math.min(s.flames, 5);
+  for (let i = 0; i < flamePips; i += 1) paintFlame(ctx, 40 + i * 30, 48, 1.15, true);
+  paintText(ctx, `x${s.flames}`, 40 + flamePips * 30 + 8, 48, f.vital, s.flames === 1 ? COLORS.danger : COLORS.hud, 'left');
 
   // V6 — the armoury, top-left under the flames: the bolt's level and the
   // next price, then the purse and what the shop has already built. The
@@ -1081,11 +1114,19 @@ export function paint(ctx, sim, aim, muted, large = false) {
 
   // Score popups. V3: clamped clear of the top HUD band (score, tide,
   // combo) and of the screen edges, so no popup ever covers another label —
-  // the V2 boss-hit popup sat on top of the score.
+  // the V2 boss-hit popup sat on top of the score. FIX (V6 fix round):
+  // the old floor (160) let a popup drift straight across the rogue-wave
+  // banner (baseline gy+118 = 196, f.hud glyphs ~183–209) — shot 2 caught
+  // "WRAITH DOWN +800" sitting on "ROGUE WAVE — SURGING ACROSS THE
+  // DECK!". The floor is now 228: popup glyph tops (py − 13 with the
+  // outline) stay below the banner's bottom edge, and the wave 1–2
+  // objective pill (162–192) stays clear too. Popups drift upward, but
+  // the clamp is applied at draw time every frame, so no popup can ever
+  // enter the banner band.
   for (const p of s.popups) {
     ctx.globalAlpha = Math.max(0, Math.min(1, p.life));
     const px = Math.max(190, Math.min(VIEW.width - 190, p.x));
-    const py = Math.max(160, Math.min(VIEW.height - 30, p.y));
+    const py = Math.max(228, Math.min(VIEW.height - 30, p.y));
     paintTextOutline(ctx, p.text, px, py, f.hud, p.color);
   }
   ctx.globalAlpha = 1;

@@ -172,7 +172,17 @@ function autopilotInput(state, ignoreBoss) {
  * purse allows — the same rule a player follows, so a purchase lands the
  * moment the salvage exists. A target the run never affords simply never
  * appears, which the probe catches before any screenshot is taken.
+ *
+ * FIX (V6 fix round) — TURRET_SHOWCASE: open sand, lower-left of the
+ * island, for the boss shot. A turret is bought where Mara happens to
+ * stand, so it could sit half-hidden behind the boss, the ledger, or a
+ * trap; the boss staging parks it here for the photo instead. On the
+ * island (cx 640, cy 430, rx 330, ry 185): clear of the lighthouse
+ * (640, 398), of Mara's boss-fight ground on the right, and of the traps
+ * the autopilot lays (bottom-left and right in this run).
  */
+const TURRET_SHOWCASE = { x: 430, y: 540 };
+
 function autoBuy(sim, target) {
   if (!target) return;
   const s = sim.state;
@@ -283,6 +293,15 @@ export function stageScene(name, sim) {
           sim.step(STEP, hold);
           if (sim.state.screen !== SCREEN_PLAY) break;
           guard += 1;
+        }
+        // FIX (V6 fix round): park the lamp turret on the open showcase
+        // sand so shot 3 shows it at a glance. The run is already frozen
+        // — no more steps run after this — so moving it changes only the
+        // rendered frame: the salvage spent, the kills it scored, and the
+        // ledger are all untouched.
+        if (sim.state.turrets.length > 0) {
+          sim.state.turrets[0].x = TURRET_SHOWCASE.x;
+          sim.state.turrets[0].y = TURRET_SHOWCASE.y;
         }
         break;
       }
